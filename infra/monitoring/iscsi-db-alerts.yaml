@@ -42,6 +42,12 @@ spec:
         - alert: IscsiNodeDatabaseUnreadable
           expr: node_iscsi_db_check_healthy == 0
           for: 5m
+          # A single failed node-exporter scrape marks the target's series
+          # stale instantly, the expr matches nothing, and a live CRITICAL
+          # poison alert would send a false RESOLVED (seen 2026-11-30, twice,
+          # on IscsiDbCheckStale while dubois could not start pods). Bridge
+          # scrape blips; a real recovery just resolves up to 10m later.
+          keepFiringFor: 10m
           labels:
             severity: critical
           annotations:
@@ -70,6 +76,13 @@ spec:
           # itself is not running; without it a poisoned DB is invisible.
           expr: time() - node_iscsi_db_check_timestamp_seconds > 900
           for: 5m
+          # Same scrape-blip bridge: one timed-out node-exporter scrape makes
+          # the timestamp series stale, the expr goes empty and the alert
+          # false-resolves (2026-11-30 03:02 and 04:45, dubois scrape timeouts
+          # while the real staleness was 4h+). Re-firing then waits for the
+          # group's repeat interval, so the phone says all-clear while the
+          # node is still broken.
+          keepFiringFor: 10m
           labels:
             severity: warning
           annotations:
