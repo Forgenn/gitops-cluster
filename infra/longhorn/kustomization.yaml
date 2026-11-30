@@ -14,7 +14,7 @@ resources:
 helmCharts:
   - name: longhorn
     repo: https://charts.longhorn.io
-    version: 1.10.2
+    version: 1.10.5
     releaseName: longhorn-system
     namespace: longhorn-system
     valuesFile: values/values.yaml
