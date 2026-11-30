@@ -47,7 +47,7 @@ spec:
           # poison alert would send a false RESOLVED (seen 2026-11-30, twice,
           # on IscsiDbCheckStale while dubois could not start pods). Bridge
           # scrape blips; a real recovery just resolves up to 10m later.
-          keepFiringFor: 10m
+          keep_firing_for: 10m
           labels:
             severity: critical
           annotations:
@@ -82,7 +82,7 @@ spec:
           # while the real staleness was 4h+). Re-firing then waits for the
           # group's repeat interval, so the phone says all-clear while the
           # node is still broken.
-          keepFiringFor: 10m
+          keep_firing_for: 10m
           labels:
             severity: warning
           annotations:
@@ -112,7 +112,9 @@ spec:
               node-exporter textfile collector on that node). That node gets
               no iSCSI DB poison detection.
 
-# 2026-11-30: comment nudge. #271 merged (88db3e6) but the repo-server render
-# at that revision served stale manifests (app compared as Synced, no sync op,
-# no CR update). This byte-level change forces a fresh render at a new
-# revision so the keepFiringFor rules actually apply.
+# 2026-11-30 field-name correction: the prometheusrules CRD (operator 0.86.0)
+# declares the rule property as keep_firing_for (snake_case, same as
+# retuned-alerts.yaml). #271's camelCase keepFiringFor was rejected by the CRD
+# schema -- Argo's server-side diff failed to build a typed patch, the
+# monitoring app wedged in comparison-error Unknown, and no sync ran. #272's
+# comment nudge forced the fresh repo-server render that surfaced the error.
