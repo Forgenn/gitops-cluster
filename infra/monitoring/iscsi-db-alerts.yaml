@@ -111,3 +111,8 @@ spec:
               needs a new entry), or the gauge is not being scraped (the
               node-exporter textfile collector on that node). That node gets
               no iSCSI DB poison detection.
+
+# 2026-11-30: comment nudge. #271 merged (88db3e6) but the repo-server render
+# at that revision served stale manifests (app compared as Synced, no sync op,
+# no CR update). This byte-level change forces a fresh render at a new
+# revision so the keepFiringFor rules actually apply.
