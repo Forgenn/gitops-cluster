@@ -15,6 +15,16 @@ helmCharts:
   - name: pocket-id
     repo: https://anza-labs.github.io/charts
     releaseName: pocket-id
-    version: "1.5.6"
     namespace: pocket-id
+    # KEEP THIS AT 1.5.4. Every helm chart carries `helm.sh/chart:
+    # pocket-id-<version>` into the StatefulSet's volumeClaimTemplates
+    # labels, and Kubernetes forbids changing ANY volumeClaimTemplates field
+    # on an existing StatefulSet -- so every chart-version bump wedges the Argo
+    # app in ComparisonError (STS invalid: updates to statefulset spec for
+    # fields other than 'replicas', 'ordinals', 'template', ... are forbidden).
+    # Image moves go through values/values.yaml only.
+    # To move the chart version: kubectl delete sts -n pocket-id pocket-id
+    # --cascade=orphan, let Argo recreate it, then bump this (pod+PVC are
+    # adopted, zero downtime -- same recipe as the 2026-10-24 PVC resize).
+    version: "1.5.4"
     valuesFile: values/values.yaml
