@@ -95,3 +95,16 @@ resources:
   limits:
     cpu: 500m
     memory: 1Gi
+
+# Startup budget: zot rebuilds its metadb at boot by walking the whole 100Gi
+# storage tree. On healthy IO that fits the chart default (5s + 3x10s = 35s),
+# but after a site-wide power event Longhorn rebuild IO makes the walk take
+# minutes — kubelet then kills zot before it ever opens :5000, and the registry
+# crashloops for ~30min (500s fleet-wide, blocks any pod that must re-pull its
+# image, e.g. loomie-backend). Seen after both 2026-12-05 power events
+# (20:10Z and 21:38Z). Budget ~10 min instead. Liveness (/livez) still catches
+# deadlocks fast once startup completes.
+startupProbe:
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  failureThreshold: 60
