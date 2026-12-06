@@ -55,7 +55,7 @@ spec:
               drop: [ALL]
       containers:
         - name: backend
-          image: registry.monederobox.dev/loomie/backend:04bcd47
+          image: registry.monederobox.dev/loomie/backend:379a6fc
           ports:
             - containerPort: 8080
           securityContext:
