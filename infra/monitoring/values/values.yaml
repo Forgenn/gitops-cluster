@@ -39,6 +39,27 @@ kubeScheduler:
 kubeProxy:
   enabled: false
 
+# FIX 2026-12-06: PrometheusOutOfOrderTimestamps has fired twice from the kubelet
+# cAdvisor scrape (2026-10-27; 2026-12-06 09:18-09:40Z, 3851 samples dropped in 22 min,
+# all from katsuragi 192.168.1.157:10250/metrics/cadvisor). Chart 78.0.0 defaults
+# trackTimestampsStaleness: true, which HARDCODES honorTimestamps: true on the cAdvisor
+# endpoint -- the chart template only takes honorTimestamps from .Values when
+# trackTimestampsStaleness is false (templates/exporters/kubelet/servicemonitor.yaml).
+# With timestamps honored, cAdvisor container_ metrics that carry embedded timestamps
+# slightly behind the head (after pod churn / kubelet restarts) get dropped as
+# out-of-order, and the drop counter itself gets gappy so rate() windows misbehave.
+# Node clocks were verified ms-level clean on 2026-12-06, so this is the exporter-side
+# timestamp class, not clock skew. Setting BOTH to false stamps cAdvisor samples at
+# scrape time like every other target in the cluster; cost: dead-container series go
+# stale via the normal 5m lookback instead of the ts-staleness fast path, and we lose
+# the sub-second "accuracy" of cAdvisor housekeeping timestamps. The plain /metrics and
+# /metrics/probes kubelet endpoints also pick up honorTimestamps: false -- harmless,
+# kubelet's own metrics carry no explicit timestamps.
+kubelet:
+  serviceMonitor:
+    honorTimestamps: false
+    trackTimestampsStaleness: false
+
 # Upstream kube-prometheus-stack ships ~149 alerting rules tuned for a generic,
 # multi-tenant, kubeadm-style production cluster. The blocks below prune the ones that
 # are either inapplicable to a 3-node k3s homelab or permanently-true statements about
