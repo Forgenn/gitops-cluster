@@ -154,7 +154,7 @@ config:
   # instructions and settings (hrld/bots/<id>) and the plugins (pi/plugins). Here: what each bot may reach.
   plder:
     repo: Forgenn/plder
-    ref: f79b5e03dbf9f37dedbd74b85f91eb4c47ddc294
+    ref: 4f0321e3b9f722b7f78e7425c6e8662ec6bfc4ff
   # The stronger model every bot can hand a hard task to (the delegate tool: an investigation, a
   # review): Claude Opus on the subscription, through Anthropic's API.
   delegate:
