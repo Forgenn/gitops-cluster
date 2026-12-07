@@ -47,6 +47,21 @@
       enabled: false,
     },
     {
+      // Same wedge class as #274: the chart label lands in the STS
+      // volumeClaimTemplates, which Kubernetes refuses to update on an
+      // existing StatefulSet -- a chart bump wedges the Argo app in
+      // ComparisonError. The version is pinned in
+      // infra/pocket-id/kustomization.yaml; images move via values only.
+      description: 'pocket-id helm chart version is deliberately pinned at 1.5.4 (STS volumeClaimTemplates label immutability)',
+      matchManagers: [
+        'kustomize',
+      ],
+      matchPackageNames: [
+        'pocket-id',
+      ],
+      enabled: false,
+    },
+    {
       description: 'Core infrastructure requires manual review',
       matchPackageNames: [
         'argo-cd',
