@@ -64,3 +64,28 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
+---
+# homelab-ops workbench (ns hrld, the cluster operator bot) may query this API:
+# end-to-end debugging of the *arr stack wiring (user decision 2026-12-12, standing).
+# Egress counterpart: infra/hrld/values.yaml workbenches.homelab-ops.extraEgress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: readarr-allow-from-hrld-wb
+  namespace: readarr
+spec:
+  podSelector:
+    matchLabels:
+      app: readarr
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hrld
+          podSelector:
+            matchLabels:
+              app: hrld-wb-homelab-ops
+      ports:
+        - protocol: TCP
+          port: 8787
