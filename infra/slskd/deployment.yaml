@@ -14,6 +14,18 @@ spec:
       labels:
         app: slskd
     spec:
+      # slskd has no PUID/PGID env (not a linuxserver image) and its image
+      # defaults to root. Run it as 1000/1000 like every other app in the
+      # stack, so files it writes to the shared downloads NFS share are owned
+      # by the same uid that Lidarr imports with — otherwise Lidarr fails the
+      # import with 'Failed to import track, Permissions error' and the
+      # download sits in the queue forever (found live 2026-12-12: 45 stuck
+      # slskd queue items, 19 of them permission errors).
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: slskd
           image: slskd/slskd:0.21.4
