@@ -391,6 +391,24 @@ workbenches:
             - { protocol: TCP, port: 80 }
             - { protocol: TCP, port: 10443 }
             - { protocol: TCP, port: 10080 }
+        # The music *arr stack's APIs (Lidarr 8686, Prowlarr 9696, Readarr 8787,
+        # qBittorrent 8080, slskd 5030): homelab-ops debugs the stack end-to-end
+        # (queue, indexers, download clients) with per-app API keys (user decision
+        # 2026-12-12: standing access). Ingress counterparts: infra/<app>/network-policies.yaml
+        # (<app>-allow-from-hrld-wb). flaresolverr (ns prowlarr, app=flaresolverr) stays excluded.
+        - to:
+            - namespaceSelector:
+                matchExpressions:
+                  - { key: kubernetes.io/metadata.name, operator: In, values: [lidarr, prowlarr, readarr, qbittorrent, slskd] }
+              podSelector:
+                matchExpressions:
+                  - { key: app, operator: In, values: [lidarr, prowlarr, readarr, qbittorrent, slskd] }
+          ports:
+            - { protocol: TCP, port: 8686 }
+            - { protocol: TCP, port: 9696 }
+            - { protocol: TCP, port: 8787 }
+            - { protocol: TCP, port: 8080 }
+            - { protocol: TCP, port: 5030 }
       ops: true            # hrld's read-only operations view (HRLD_OPS_URL / HRLD_OPS_TOKEN)
 
 # The client API stays off until loomie calls it (then: api.enabled, api.oidc for Pocket ID,
