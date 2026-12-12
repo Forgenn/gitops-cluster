@@ -38,18 +38,37 @@ spec:
           envFrom:
             - secretRef:
                 name: executor-env
+          # Probe budgets follow upstream's Kubernetes guidance (executor.sh/docs/run/self-host):
+          # product requests, /health and storage commits share ONE workerd thread, so a slow
+          # disk legitimately delays answers past kubelet's 1s default (upstream measured
+          # 12.9s p99 on a desktop disk, 34s on slow storage). The old config (path /, period
+          # 10, implicit 1s timeout, no startupProbe) liveness-killed the pod on IO waves:
+          # ~daily restarts since at least 11-29 (10 on this pod since 12-06; 08:01Z 12-12
+          # restart coincided with the 08:00 backup wave + NodeDiskIOSaturation on katsuragi,
+          # where this pod runs). Keep path / (302 -> /login, status <400 = success) until
+          # the image bump: /health is only documented for current versions, beta.27
+          # unverified for it.
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 36 # ~6 min cold boot (upstream: 204s observed on very slow disks)
           readinessProbe:
             httpGet:
               path: /
               port: http
-            initialDelaySeconds: 5
-            periodSeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /
               port: http
-            initialDelaySeconds: 20
             periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 3
           resources:
             requests:
               cpu: 250m
