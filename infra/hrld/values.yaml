@@ -4,7 +4,8 @@ imagePullSecrets:
 
 config:
   # Z.AI GLM (Coding Plan). Back to OpenRouter: provider openrouter, modelId
-  # deepseek/deepseek-v4.1-flash, and secrets.modelApiKey.name hrld-openrouter.
+  # deepseek/deepseek-v4.1-flash-1214 (pin the snapshot suffix — see the fallback chain), and
+  # secrets.modelApiKey.name hrld-openrouter.
   model:
     provider: zai
     modelId: glm-5.3
@@ -172,7 +173,12 @@ config:
     - { provider: zai, modelId: glm-5-turbo, tier: medium }
     - { provider: zai, modelId: glm-5.3-flash, tier: low }
     - { provider: claude, modelId: claude-haiku-5-5, tier: low }
-    - { provider: openrouter, modelId: deepseek/deepseek-v4.1-flash, tier: low }
+    # DeepSeek V4.1 Flash, pinned to the 2026-12-14 snapshot: parallel tool calls and large
+    # agentic gains over 1017 (Terminal-Bench 4.1 61.1 vs 39.2). OpenRouter lists each snapshot
+    # as a separate model — the unversioned deepseek/deepseek-v4.1-flash slug stays on the
+    # September release, so this suffix is the ONLY way the fallback advances. Bump it when
+    # DeepSeek ships the next snapshot.
+    - { provider: openrouter, modelId: deepseek/deepseek-v4.1-flash-1214, tier: low }
   bots:
     - id: homelab-ops
       # loomie's task boards: what it works on goes on the AI board; it sees the user's tasks too.
