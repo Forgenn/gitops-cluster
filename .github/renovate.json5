@@ -131,6 +131,23 @@
       ],
     },
     {
+      // SparkyFitness ships its frontend (codewithcj/sparkyfitness) and
+      // server (codewithcj/sparkyfitness_server) as a pair: separate images,
+      // same release tags, one API contract. Ungrouped, Renovate raises one
+      // PR per image (see PR #292 vs the still-pending server PR on the
+      // dependency dashboard) - merging them one at a time lands a
+      // frontend/server version skew. Group them so both move in one PR.
+      description: 'Group SparkyFitness frontend+server images (paired releases)',
+      matchPackageNames: [
+        'codewithcj/sparkyfitness',
+        'codewithcj/sparkyfitness_server',
+      ],
+      groupName: 'sparky-fitness',
+      addLabels: [
+        'group:sparky-fitness',
+      ],
+    },
+    {
       description: 'Wait 2 days after release before raising a PR',
       matchUpdateTypes: [
         'minor',
