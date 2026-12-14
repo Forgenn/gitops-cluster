@@ -1,0 +1,26 @@
+# Repin the chrome browser image off gcr.io.
+#
+# gcr.io stopped serving anonymous token issuance (403 on
+# https://gcr.io/v2/token) - the deployment only kept working while every node
+# had the image cached in containerd. katsuragi was rebuilt+rebooted 2026-12-14
+# 22:44Z (fresh NixOS generation, k3s 1.35.8) and the rescheduled pod hit
+# ImagePullBackOff -> KubeDeploymentReplicasMismatch.
+#
+# Fix: pull the same Zenika alpine-chrome image, same tag 124, from Docker Hub
+# (amd64 available; verified pullable anonymously). Done as a kustomize patch
+# instead of a values override because this chart's values merge drops sibling
+# container defaults (args/probes/securityContext) when any key under the
+# container is set - see the comment in values/values.yaml.
+#
+# Drop this patch when the karakeep chart is upgraded: >=0.28 charts pin
+# ghcr.io/karakeep-app/karakeep-chrome for the chrome controller.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: karakeep-chrome
+spec:
+  template:
+    spec:
+      containers:
+        - name: chrome
+          image: docker.io/zenika/alpine-chrome:124
