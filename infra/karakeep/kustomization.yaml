@@ -10,6 +10,12 @@ resources:
   - backup.yaml
   - network-policies.yaml
 
+patches:
+  - path: patch-chrome-image.yaml
+    target:
+      kind: Deployment
+      name: karakeep-chrome
+
 helmCharts:
   - name: karakeep
     repo: https://karakeep-app.github.io/helm-charts
