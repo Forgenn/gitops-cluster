@@ -7,6 +7,15 @@ persistence:
   # dataEngine: "v2"
   defaultClassReplicaCount: 3
   defaultDataLocality: "best-effort"
+  # Let filesystem trims reclaim dead blocks from snapshot chains, not just
+  # the volume head. The default "ignored" defers to the global Setting
+  # remove-snapshots-during-filesystem-trim (see
+  # setting-remove-snapshots-during-filesystem-trim.yaml, which flips it for
+  # the existing fleet; this SC value makes NEW volumes explicit).
+  # NOTE: "disk-only" is NOT a valid value on 1.10.x -- the enum is
+  # ignored/disabled/enabled (verified against longhorn-manager v1.10.5
+  # CRD enums and the chart template).
+  unmapMarkSnapChainRemoved: "enabled"
 
 defaultSettings:
   defaultDataPath: "/var/lib/longhorn-data/"
