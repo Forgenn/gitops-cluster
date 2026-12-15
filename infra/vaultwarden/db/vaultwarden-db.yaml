@@ -3,6 +3,13 @@ kind: Cluster
 metadata:
   name: vaultwarden-cnpg-cluster
   namespace: vaultwarden
+  labels:
+    # 2026-12-15: trigger for a real Argo sync operation. The Application's
+    # ignoreDifferences hides /spec/probes from the comparison, so auto-sync
+    # never runs an operation for changes there - but a sync operation applies
+    # the FULL manifest (ignoreDifferences never strips fields from applies).
+    # This non-ignored label change is what finally lands the probes block.
+    gitops.monederobox.dev/probe-resync: "308"
 spec:
   instances: 3
   # Requests keep this out of BestEffort QoS (first to be OOM-killed under node
