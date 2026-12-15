@@ -1,0 +1,28 @@
+# Weekly filesystem trim for every Longhorn volume (audit 2026-12-09: dead
+# volume-head blocks accumulate -- ext4 never tells Longhorn about freed
+# blocks, so a volume's actual size only ever grows until a trim runs).
+#
+# Coverage: the "default" group auto-applies to every volume with no
+# recurring-job selector of its own (all of ours; verified no volume carries
+# job labels, and no other RecurringJob exists). Detached volumes are SKIPPED
+# (allow-recurring-job-while-volume-detached stays false), so the 20 volsync
+# cache PVCs add no attach/detach churn to this job.
+#
+# Schedule: Saturday 05:00 UTC -- clear of the 02:00/08:00 UTC volsync
+# backup waves, the ~09:00 CNPG/volsync tail, and the Sunday 03:00 cve-scan.
+# concurrency 1 keeps the trim IO serialized on Longhorn-sensitive nodes;
+# retain 0 because filesystem-trim creates no retained snapshots (its
+# temporary internal snapshots are purged by the job itself).
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: longhorn-filesystem-trim
+  namespace: longhorn-system
+spec:
+  name: longhorn-filesystem-trim
+  task: filesystem-trim
+  cron: "0 5 * * 6"
+  groups:
+    - default
+  retain: 0
+  concurrency: 1
