@@ -12,8 +12,13 @@
 # container defaults (args/probes/securityContext) when any key under the
 # container is set - see the comment in values/values.yaml.
 #
-# Drop this patch when the karakeep chart is upgraded: >=0.28 charts pin
-# ghcr.io/karakeep-app/karakeep-chrome for the chrome controller.
+# Do NOT drop this patch on a chart upgrade without checking first: charts up
+# to 0.34.0 (latest as of 2026-12-15, verified against the published tarball)
+# still pin gcr.io/zenika-hub/alpine-chrome for the chrome controller -- only
+# the main karakeep app image moved to ghcr.io. An upgrade that keeps the
+# gcr.io default silently reintroduces the un-pullable image (it only worked
+# from containerd cache, so it breaks on the next pod landing on a rebuilt or
+# drained node).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
