@@ -30,12 +30,31 @@ spec:
       data:
         compression: gzip
     retentionPolicy: 60d
-  # probes block temporarily removed to force Argo to re-apply it (the
-  # live Cluster lost spec.probes; last-applied already matched git so a
-  # plain re-sync was a no-op). Re-adding it in the next commit makes it a
-  # real diff vs last-applied, which restores the whole block. Do not
-  # leave main without the probes tuning - the flap engine returns without
-  # it on the next NAS IO burst.
+  probes:
+    # 2026-12-14 katsuragi-reboot incident: pgdata lives on NFS (dolores),
+    # and during NAS IO bursts postgres is slow-but-alive. With the 5s/3x
+    # CNPG defaults the readiness blip made the operator fail over the
+    # primary, whose smart-shutdown then hung ~5 min on NFS-blocked
+    # checkpoint IO while kubelet's liveness kill restarted the container
+    # mid-shutdown -- a self-sustaining ~8-min flap cycle with ~5 min of
+    # empty -rw endpoints each round. Tolerate 90s+ stalls instead: a slow
+    # primary is strictly better than a flapping one (all replicas share the
+    # same NFS backend, failover buys nothing, costs minutes of outage).
+    # (Re-sync step 2 of 2, 2026-12-15: this block was briefly removed by
+    # PR #307 purely to reset Argo's last-applied, which had become equal
+    # to git while the live object had lost the field - plain re-syncs were
+    # no-ops. Re-adding makes it a real diff, restoring the block live.)
+    liveness:
+      timeoutSeconds: 15
+      failureThreshold: 6
+    readiness:
+      timeoutSeconds: 15
+      failureThreshold: 6
+    startup:
+      # Crash recovery redo on NFS measured 44 min (2026-12-14); keep the
+      # generous default budget (1h) explicit so it is never 'optimized'.
+      failureThreshold: 360
+      periodSeconds: 10
   storage:
     # Custom democratic-csi storage class
     storageClass: zfs-generic-nfs-csi
