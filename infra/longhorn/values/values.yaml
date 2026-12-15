@@ -67,6 +67,11 @@ defaultSettings:
   # (rebuild IO starving etcd) -> 1 on 2026-11-06 (2 still cascades
   # node-to-node in rebuild storms; 1 serializes them).
   concurrentReplicaRebuildPerNodeLimit: "1"
+  # One automatic engine upgrade per node at a time (see
+  # setting-concurrent-automatic-engine-upgrade.yaml). Without this the
+  # 34/36 engines still on v1.10.0 never move to 1.10.5; with "0" the
+  # upgrade is disabled entirely.
+  concurrentAutomaticEngineUpgradePerNodeLimit: "1"
 
 # The Longhorn manager API (port 9500) has no authentication; reachability is its
 # only access control. These chart policies admit only Longhorn's own components.
