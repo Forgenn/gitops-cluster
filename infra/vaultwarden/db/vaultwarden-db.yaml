@@ -32,6 +32,10 @@ spec:
     retentionPolicy: 60d
   probes:
     # 2026-12-14 katsuragi-reboot incident: pgdata lives on NFS (dolores),
+    # NOTE 2026-12-15: nudge comment - live Cluster lost this block after a
+    # later Argo sync served a stale repo-server render; this revision
+    # re-applies it. Verify with a freshly created instance pod showing
+    # liveness/readiness timeoutSeconds 15 + failureThreshold 6.
     # and during NAS IO bursts postgres is slow-but-alive. With the 5s/3x
     # CNPG defaults the readiness blip made the operator fail over the
     # primary, whose smart-shutdown then hung ~5 min on NFS-blocked
