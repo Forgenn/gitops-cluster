@@ -11,6 +11,7 @@ resources:
   - network-policy-ui.yaml
   - network-policy-metrics.yaml
   - iscsi-db-check.yaml
+  - recurringjob-filesystem-trim.yaml
 
 helmCharts:
   - name: longhorn
