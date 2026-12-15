@@ -1,0 +1,14 @@
+# Gradual automatic engine upgrades: one engine per node at a time.
+# Live state 2026-12-15: 34/36 running engines are longhorn-engine v1.10.0
+# and 2 are v1.10.2, while the chart, managers and CSI all run 1.10.5 — the
+# data plane never migrated because the upgrade setting was left disabled
+# and Longhorn only upgrades a volume's engine at its detach/attach cycle.
+# With limit 1, the 20 volsync cache volumes (which detach daily at the
+# 02:00/08:00 waves) migrate first, and the rest trickle in as their pods
+# restart -- no coordinated engine-restart wave.
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: concurrent-automatic-engine-upgrade-per-node-limit
+  namespace: longhorn-system
+value: "1"

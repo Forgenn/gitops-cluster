@@ -1,0 +1,48 @@
+# Rebalances pods after a node outage. The scheduler never moves running pods, so when a
+# node reboots its pods pile onto the others and stay there after it returns (2026-09-24,
+# 2026-10-27, 2026-12-14: 89/16/10 pods across cuno/dubois/katsuragi, cuno thrashing).
+kind: CronJob
+schedule: "*/10 * * * *"
+
+deschedulerPolicy:
+  # Gentle: a mass eviction is itself what overloads the nodes here.
+  maxNoOfPodsToEvictPerNode: 5
+  maxNoOfPodsToEvictTotal: 8
+  profiles:
+    - name: default
+      pluginConfig:
+        - name: DefaultEvictor
+          args:
+            # Only move pods the scheduler can actually place elsewhere.
+            nodeFit: true
+            podProtections:
+              defaultDisabled:
+                - "PodsWithLocalStorage"
+              # Pods with PVCs stay put: a move means a Longhorn detach/attach, and CNPG
+              # databases fail over on their own terms.
+              extraEnabled:
+                - "PodsWithPVC"
+        - name: RemoveDuplicates
+        - name: RemovePodsViolatingTopologySpreadConstraint
+        - name: LowNodeUtilization
+          args:
+            # Percent of allocatable, by requests. Underutilized = below ALL of these;
+            # overutilized = above ANY of targetThresholds.
+            thresholds:
+              cpu: 30
+              memory: 35
+              pods: 30
+            targetThresholds:
+              cpu: 60
+              memory: 65
+              pods: 55
+            evictableNamespaces:
+              exclude:
+                - kube-system
+                - longhorn-system
+      plugins:
+        balance:
+          enabled:
+            - RemoveDuplicates
+            - RemovePodsViolatingTopologySpreadConstraint
+            - LowNodeUtilization

@@ -1,0 +1,18 @@
+# Volumes were created with the StorageClass default unmapMarkSnapChainRemoved:
+# "ignored", which DEFERS to this global Setting (false until now = trims never
+# touched snapshot chains). Flipping it to true is what lets the EXISTING
+# fleet's weekly filesystem trims (recurringjob-filesystem-trim.yaml) reclaim
+# snapshot-chain dead blocks; the StorageClass "enabled" value in
+# values/values.yaml only covers volumes created after that change.
+#
+# Safety here: no Longhorn snapshots exist today (count(longhorn_snapshot_info)
+# is empty) and trims run Saturday 05:00 UTC, clear of the 02:00/08:00 volsync
+# waves and the Sunday 03:00 cve-scan, so no snapshot/backup operation can
+# overlap a trim. No workload mounts with `discard` (ext4 default), so nothing
+# triggers chain-marking outside the weekly job either.
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: remove-snapshots-during-filesystem-trim
+  namespace: longhorn-system
+value: "true"
