@@ -4,13 +4,13 @@ metadata:
   name: vaultwarden-cnpg-cluster
   namespace: vaultwarden
   labels:
-    # 2026-12-21 probe reset, step A of two. The /spec/probes field is in this
-    # app (Application) ignoreDifferences, so plain re-syncs of an unchanged git block are
-    # three-way no-ops (live lost the field on 12-15 while last-applied kept it).
-    # Step A removes the block + bumps this label: the label is a real diff, so a
-    # sync operation runs and last-applied resets to no-probes. Step B restores
-    # the block + bumps the label again, forcing the real add. Values unchanged.|
-    gitops.monederobox.dev/probe-resync: "reset-a"
+    # 2026-12-21 probe reset, step B of two (final). /spec/probes is
+    # in this app (Application) ignoreDifferences: plain re-applies of an
+    # unchanged git block are three-way no-ops once last-applied equals
+    # git. Step A (#312) reset last-applied to no-probes; this restore +
+    # label bump makes the add a real diff, so the sync operation lands it
+    # on the live Cluster and the CNPG operator rolls the pods with it.
+    gitops.monoderobox.dev/probe-resync: "reset-b"
 spec:
   instances: 3
   # Requests keep this out of BestEffort QoS (first to be OOM-killed under node
@@ -38,6 +38,32 @@ spec:
       data:
         compression: gzip
     retentionPolicy: 60d
+  probes:
+    # 2026-12-14 katsuragi-reboot incident: pgdata lives on NFS (dolores),
+    # and during NAS IO bursts postgres is slow-but-alive. With the 5s/3x
+    # CNPG defaults the readiness blip made the operator fail over the
+    # primary, whose smart-shutdown then hung ~5 min on NFS-blocked
+    # checkpoint IO while kubelet's liveness kill restarted the container
+    # mid-shutdown -- a self-sustaining ~8-min flap cycle with ~5 min of
+    # empty -rw endpoints each round. Tolerate 90s+ stalls instead: a slow
+    # primary is strictly better than a flapping one (all replicas share the
+    # same NFS backend, failover buys nothing, costs minutes of outage).
+    # (2026-12-21: reset step A (#312) dropped this block to reset Argo's
+    # last-applied (git and last-applied had drifted equal while live lost
+    # the field, making applies no-ops); restoring it here with a second
+    # label bump makes the add a real diff, so the sync operation writes it
+    # to the live Cluster and the operator rolls the pods.)
+    liveness:
+      timeoutSeconds: 15
+      failureThreshold: 6
+    readiness:
+      timeoutSeconds: 15
+      failureThreshold: 6
+    startup:
+      # Crash recovery redo on NFS measured 44 min (2026-12-14); keep the
+      # generous default budget (1h) explicit so it is never 'optimized'.
+      failureThreshold: 360
+      periodSeconds: 10
   storage:
     # Custom democratic-csi storage class
     storageClass: zfs-generic-nfs-csi
