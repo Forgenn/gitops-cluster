@@ -66,3 +66,18 @@ spec:
     # Custom democratic-csi storage class
     storageClass: zfs-generic-nfs-csi
     size: 10Gi
+  probes:
+    # CNPG default liveness (10s period x failureThreshold 3) gives postgres only
+    # ~30s of "server is alive but rejecting connections" during crash recovery.
+    # On zfs/NFS storage under IO load, WAL replay + volume chown exceed that, so
+    # kubelet kills the container mid-recovery, CNPG sees the primary unhealthy
+    # and fails over - the next primary gets the same treatment and it ping-pongs
+    # (seen 2026-12-14/15: five failovers in 25 minutes, nodes cuno+dubois flapped
+    # NotReady in an IO wave; recovery itself kept getting restarted). Give WAL
+    # replay 3 minutes instead; CNPG's own instance health checks still drive
+    # failover independently of kubelet, so a truly wedged postgres still fails
+    # over, just without the kill/restart amplification.
+    # NOTE: /spec/probes is in the Application's ignoreDifferences, so the CNPG
+    # operator re-defaulting sibling probe fields will not show as Argo drift.
+    livenessProbe:
+      failureThreshold: 18
