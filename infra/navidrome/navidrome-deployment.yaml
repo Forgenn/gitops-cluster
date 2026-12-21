@@ -19,7 +19,7 @@ spec:
         kubernetes.io/hostname: cuno
       containers:
         - name: navidrome
-          image: deluan/navidrome:0.58.5
+          image: deluan/navidrome:0.65.0
           ports:
             - containerPort: 4533
               protocol: TCP
