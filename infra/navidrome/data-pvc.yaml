@@ -8,5 +8,7 @@ spec:
     - ReadWriteMany
   resources:
     requests:
-      storage: 1Gi
+      # 2Gi since navidrome 0.65.0 (2026-12-21): startup cache regen alone
+      # pushed the volume 363->758MiB, past the 75% alert threshold on 1Gi.
+      storage: 2Gi
   storageClassName: longhorn
