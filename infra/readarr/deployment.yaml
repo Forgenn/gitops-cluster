@@ -24,6 +24,12 @@ spec:
               value: "1000"
             - name: TZ
               value: "Europe/Madrid"
+            # Goodreads (the only external HTTPS host Readarr talks to) resolves
+            # AAAA-first; this network has no working IPv6 egress and the legacy
+            # HttpWebRequest stack has no Happy-Eyeballs fallback, so metadata
+            # lookups time out. Force IPv4 (documented *arr fix).
+            - name: DOTNET_SYSTEM_NET_DISABLEIPV6
+              value: "true"
           ports:
             - containerPort: 8787
               protocol: TCP
