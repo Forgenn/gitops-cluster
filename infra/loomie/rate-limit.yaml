@@ -1,9 +1,11 @@
 # F6 / P-17: envoy-gateway rate limiting on the loomie HTTPRoute.
 #
-# Posture: 120 requests / minute per source IP (~2 req/sec sustained),
+# Posture: 600 requests / minute per source IP (~10 req/sec sustained),
 # type Local (per-gateway-replica in-memory) — no Redis dependency.
-# For a self-host this is more than enough to defeat naive scraping /
-# brute-force without paging legitimate users.
+# Was 120 until 2026-12-22: everything reached over Tailscale arrives as the
+# subnet router's one LAN IP, and three loomie tabs (each polling the bots,
+# ~40 requests per reload) hit 120 and kept failing. 600 still stops a
+# runaway client or naive scraping.
 #
 # Tightening on `/auth/*` (10 / minute, per IP) is queued as F6b — it
 # needs the auth subset split into its own HTTPRoute (or a header-based
@@ -23,7 +25,7 @@ spec:
     local:
       rules:
         - limit:
-            requests: 120
+            requests: 600
             unit: Minute
           clientSelectors:
             - sourceCIDR:
