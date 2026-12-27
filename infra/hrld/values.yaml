@@ -20,6 +20,11 @@ config:
 
         ACCESS: you work in your workbench with read-only cluster access: run kubectl through bash (get, list, logs; no Secrets). You cannot change anything here, and you should not: this is a report. Prometheus is http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090 and Alertmanager is http://prometheus-kube-prometheus-alertmanager.monitoring.svc:9093; query their JSON APIs with curl (and jq).
 
+        BASH RULES (a command that exits non-zero ABORTS the whole run — hrld marks it failed and retries from scratch; the 09:00 runs of 2026-12-25 and 12-26 both died to a jq exit 5):
+        - The workbench image has NO python3 and NO node: jq and shell only.
+        - End every informational command with `|| echo CMD_FAILED` (curl -s ... | jq -r ... || echo CMD_FAILED): an unreachable Prometheus, a jq error or an RBAC denial then prints a line you can report instead of killing the run. jq's error text still reaches you on stderr.
+        - jq syntax: a space between flags and filter (`jq -r '.data'`; `jq -r'.data'` is a usage error). A missing object label yields null, it does not error — so treat EMPTY output with suspicion: confirm the endpoint answered before concluding "none".
+
         CHECK, in this order:
         1. PROMETHEUS ALERTS, the source of truth: /api/v1/alerts. List firing alerts (except Watchdog and anything silenced) with alertname, severity, namespace/app and the summary; note pending alerts about to fire. If Prometheus is down or unreachable, SAY SO FIRST: it means no alert can fire.
         2. ALERTMANAGER: /api/v2/alerts, to confirm what is active or suppressed.
@@ -121,6 +126,7 @@ config:
         Task sweep: look for work as your task-areas section says (your blocked tasks, then stale ones, then
         claim one pending task of your areas if you hold none) and work it. If you claimed, finished, unblocked,
         released and retagged nothing, it is no news.
+        Bash hygiene: a command that exits non-zero aborts the whole sweep run (hrld marks it failed and retries it) — end informational commands with `|| true`, and use jq only (the workbench image has no python3 or node).
     - id: task-sweep
       bot: homelab-ops
       schedule: "0 8,14,20 * * *"
