@@ -41,9 +41,16 @@ spec:
       rules:
         - alert: NodeCpuTempHigh
           # k10temp on the 5825U (PCI 00:18.3); amdgpu/nvme/wifi chips do not
-          # match. Tjmax 95 C; threshold sits above the 82 C pre-rollout
+          # match. The live chip label is pci0000:00_0000:00:18_3 -- a COLON
+          # before 18_3, not an underscore: the first version of this rule
+          # anchored on the underscore spelling and selected ZERO series,
+          # i.e. the alert could never fire (found 2026-12-28 by testing the
+          # expr against live data). Lesson: never derive a label from a PCI
+          # address, copy it from a query result. The suffix-anchored matcher
+          # below tolerates both spellings.
+          # Tjmax 95 C; threshold sits above the 82 C pre-rollout
           # peak so it means the quieting failed, not "a busy afternoon".
-          expr: max by (instance) (node_hwmon_temp_celsius{chip=~"pci0000:00_0000:00_18_3.*"}) > 88
+          expr: max by (instance) (node_hwmon_temp_celsius{chip=~".*18_3$"}) > 88
           for: 15m
           labels:
             severity: warning
