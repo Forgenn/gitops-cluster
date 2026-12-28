@@ -5,7 +5,9 @@ metadata:
 spec:
   sourcePVC: qbittorrent-config
   trigger:
-    schedule: "0 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:00 UTC = 03:00 Madrid.
+    # 14:10 to stagger off kavita/slskd in the same afternoon wave.
+    schedule: "10 14 * * *"
   restic:
     copyMethod: Direct
     # The mover has to run as this app's uid, not root. /config/qBittorrent/logs/

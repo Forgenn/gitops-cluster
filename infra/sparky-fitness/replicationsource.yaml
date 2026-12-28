@@ -6,7 +6,8 @@ metadata:
 spec:
   sourcePVC: sparky-fitness-server-backup-data
   trigger:
-    schedule: "0 0 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 00:00 UTC = 01:00 Madrid.
+    schedule: "0 15 * * *"
   restic:
     copyMethod: Direct
     pruneIntervalDays: 7
@@ -24,7 +25,9 @@ metadata:
 spec:
   sourcePVC: sparky-fitness-server-uploads-data
   trigger:
-    schedule: "0 0 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 00:00 UTC = 01:00 Madrid.
+    # 15:10 to stagger off the backup-data source in the same wave.
+    schedule: "10 15 * * *"
   restic:
     copyMethod: Direct
     pruneIntervalDays: 7

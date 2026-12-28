@@ -12,7 +12,10 @@ spec:
   paused: true
   sourcePVC: lidarr-config
   trigger:
-    schedule: "0 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:00 UTC = 03:00 Madrid.
+    # While paused this is inert; it exists so an unpause lands in the
+    # afternoon wave instead of resurrecting the night one.
+    schedule: "40 14 * * *"
   restic:
     copyMethod: Direct
     # runAsUser stays 0 (mover cache dirs are root-owned; switching UID broke cache

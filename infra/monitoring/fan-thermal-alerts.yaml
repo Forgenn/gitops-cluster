@@ -1,0 +1,125 @@
+# Alerts for GMKtec M5 Plus node thermals and EC fan telemetry.
+#
+# WHY THIS FILE EXISTS
+#
+# The three cluster nodes are GMKtec M5 Plus mini PCs (Ryzen 7 5825U) whose
+# fan is driven entirely by the ITE IT5570E EC: Linux sees no fan (no hwmon
+# pwm*, no ACPI fan object), so fan state was invisible to the cluster -- the
+# 2026-12-28 noise investigation had to estimate RPMs from the stock curve
+# table. nixos-config modules/nixos/gmktec-fan-metrics.nix (nixos PR
+# "quiet-nodes", same wave) samples the EC every 30 s and writes node_fan_*
+# gauges plus node_cpu_boost_enabled into node-exporter's textfile
+# collector; these rules turn them into alerts on the existing Alertmanager
+# -> loomie/Telegram path, and add the thermal tripwires hwmon already
+# covers (k10temp, NVMe).
+#
+# Expected steady state after the quieting rollout (quiet EC curve +
+# cpu-boost-off, see nixos-config revachol-common.nix): k10temp well under
+# 75 C (pre-rollout 24h peaks: 82 C on cuno), fans ~600-1500 rpm,
+# node_cpu_boost_enabled 0. NodeFanTelemetryMissing fires BY DESIGN from
+# the moment this merges until each node runs the new nixos-config
+# generation -- rollout is per-node `nh os switch`, katsuragi first; same
+# shape as NodeRuntimeMetricsAbsent (which also fired during its rollout).
+#
+# Field-name gotcha (2026-11-30, gitops #271..#273): this prometheusrules
+# CRD (operator 0.86.0) declares the rule property snake_case
+# keep_firing_for; camelCase keepFiringFor is schema-rejected and wedges the
+# monitoring app in comparison-error with auto-sync dead. Only snake_case
+# below.
+#
+# Runbook: nixos-config modules/nixos/gmktec-fan-control/README.md.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gmktec-fan-thermal
+  labels:
+    app: kube-prometheus-stack
+    release: prometheus
+spec:
+  groups:
+    - name: gmktec-fan
+      rules:
+        - alert: NodeCpuTempHigh
+          # k10temp on the 5825U (PCI 00:18.3); amdgpu/nvme/wifi chips do not
+          # match. Tjmax 95 C; threshold sits above the 82 C pre-rollout
+          # peak so it means the quieting failed, not "a busy afternoon".
+          expr: max by (instance) (node_hwmon_temp_celsius{chip=~"pci0000:00_0000:00_18_3.*"}) > 88
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }}: CPU (k10temp) above 88 C for 15m."
+            description: >-
+              The quiet fan curve leaves the >74 C steps at factory duty, so
+              a sustained 88 C means real thermal pressure: blocked
+              vents/dust, a curve that stopped being applied, or genuine
+              overload (Longhorn rebuild waves included). Cross-check
+              node_fan_level: 5-6 at this temp = cooling working, load is
+              the cause; 1-2 at 88 C = curve not applied (on the node:
+              systemctl status gmktec-fan-control). Node IPs:
+              155=dubois, 156=cuno, 157=katsuragi.
+        - alert: NodeNvmeTempHigh
+          expr: node_hwmon_temp_celsius{chip=~"nvme_nvme.*"} > 70
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }}: NVMe above 70 C for 15m."
+            description: >-
+              Idle baseline on these nodes is ~57 C; 70+ means the SSD is
+              heat-soaked (throttling typically starts at 70-80 C). Node
+              IPs: 155=dubois, 156=cuno, 157=katsuragi.
+        - alert: NodeFanTelemetryMissing
+          # absent() for the nothing-anywhere case, count comparison for a
+          # single node that stops exporting -- same shape as
+          # IscsiDbCheckMissing / NodeRuntimeMetricsAbsent. dolores runs
+          # node-exporter too but is not a k8s node, so kube_node_info counts
+          # exactly the three M5 Plus nodes this telemetry comes from.
+          expr: absent(node_fan_rpm) or count(node_fan_rpm) < count(kube_node_info)
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Fan telemetry is missing for at least one node."
+            description: >-
+              Fewer node_fan_rpm series than cluster nodes. Fires by design
+              between this alert landing and each node running the
+              nixos-config generation that ships gmktec-fan-metrics (staged
+              per-node rollout, katsuragi first -- expect it for as long as
+              the rollout takes). Afterwards it means a node's exporter unit
+              died or its textfile is not scraped: check 'systemctl status
+              gmktec-fan-metrics' on the node and
+              node_fan_metrics_last_success_timestamp_seconds.
+        - alert: NodeFanTelemetryStale
+          # 20 missed 30 s exports. keep_firing_for bridges the single
+          # failed-scrape false-resolve (same rationale as IscsiDbCheckStale,
+          # seen 2026-11-30 twice).
+          expr: time() - node_fan_metrics_last_success_timestamp_seconds > 600
+          for: 10m
+          keep_firing_for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }}: fan metrics stale for 10+ minutes."
+            description: >-
+              gmktec-fan-metrics has not written a fresh sample for ~20
+              timer runs: the unit is failing (journalctl -u
+              gmktec-fan-metrics on the node -- unparsable EC sample,
+              /dev/port problems) or its textfile is not being scraped. Fan
+              state and NodeCpuBoostEnabled go dark with it.
+        - alert: NodeCpuBoostEnabled
+          # The metric only exists once a node runs gmktec-fan-metrics, so
+          # this cannot fire during the staged rollout -- only on real drift.
+          expr: node_cpu_boost_enabled == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }}: CPU boost is enabled -- the quieting config has drifted."
+            description: >-
+              cpu-boost-off (nixos-config revachol-common.nix) holds boost
+              at 0; 1 for 15m means it was re-enabled by hand, the unit
+              failed after a switch, or the node is running an older
+              generation. Boost spikes are what push k10temp into the loud
+              fan bands. Check 'systemctl status cpu-boost-off' and
+              node_generation_booted_differs_from_running on the node.
