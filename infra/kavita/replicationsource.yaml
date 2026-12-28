@@ -5,7 +5,9 @@ metadata:
 spec:
   sourcePVC: kavita-config
   trigger:
-    schedule: "0 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:00 UTC = 03:00 Madrid,
+    # the overnight restic wave that heated nodes and spun fans for nobody.
+    schedule: "0 14 * * *"
   restic:
     copyMethod: Direct
     pruneIntervalDays: 7

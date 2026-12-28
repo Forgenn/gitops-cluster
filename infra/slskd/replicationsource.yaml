@@ -5,7 +5,8 @@ metadata:
 spec:
   sourcePVC: slskd-app
   trigger:
-    schedule: "0 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:00 UTC = 03:00 Madrid.
+    schedule: "20 14 * * *"
   restic:
     copyMethod: Direct
     moverSecurityContext:

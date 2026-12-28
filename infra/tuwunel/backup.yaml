@@ -5,7 +5,8 @@ metadata:
 spec:
   sourcePVC: tuwunel-data
   trigger:
-    schedule: "20 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:20 UTC = 03:20 Madrid.
+    schedule: "25 14 * * *"
   restic:
     # A snapshot clone, not the live RocksDB files.
     copyMethod: Snapshot

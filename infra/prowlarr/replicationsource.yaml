@@ -12,7 +12,10 @@ spec:
   paused: true
   sourcePVC: prowlarr-config
   trigger:
-    schedule: "0 2 * * *"
+    # Daytime since 2026-12-28 (node quieting): was 02:00 UTC = 03:00 Madrid.
+    # While paused this is inert; it exists so an unpause lands in the
+    # afternoon wave instead of resurrecting the night one.
+    schedule: "45 14 * * *"
   restic:
     copyMethod: Direct
     # runAsGroup matches this app's PGID so the mover can read LSIO's mode-660 ASP.NET
