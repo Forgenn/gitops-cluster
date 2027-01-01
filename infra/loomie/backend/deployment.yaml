@@ -147,6 +147,24 @@ spec:
                   name: loomie-secrets
                   key: GARMIN_PERSONAL_API_KEY
                   optional: true
+            # Enable Banking bank sync (docs/specs/finance.md, phase 3). Without the app id and key loomie
+            # logs "Enable Banking: disabled" and runs on; optional so the pod starts before they reach
+            # loomie-secrets. The poller reads every 6 h: PSD2 allows at most 4 unattended reads a day,
+            # so loomie refuses to start with a shorter ENABLE_BANKING_SYNC_EVERY.
+            - name: ENABLE_BANKING_SYNC_EVERY
+              value: "6h"
+            - name: ENABLE_BANKING_APP_ID
+              valueFrom:
+                secretKeyRef:
+                  name: loomie-secrets
+                  key: ENABLE_BANKING_APP_ID
+                  optional: true
+            - name: ENABLE_BANKING_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: loomie-secrets
+                  key: ENABLE_BANKING_PRIVATE_KEY
+                  optional: true
             # Push notifications (FCM)
             - name: FCM_SA_KEY
               valueFrom:
