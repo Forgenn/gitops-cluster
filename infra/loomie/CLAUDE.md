@@ -45,6 +45,7 @@ Project: `revachol-cluster-a82f`, Environment: `prod`
 | `/loomie/FCM_SA_KEY` | FCM push notifications |
 | `/loomie/GOOGLE_HEALTH_CLIENT_ID`, `/loomie/GOOGLE_HEALTH_CLIENT_SECRET` | Google Health OAuth client (Fitbit Air, scale) |
 | `/loomie/GARMIN_PERSONAL_API_KEY` | Garmin Personal API key (watch runs' splits, laps, elevation); expires within 365 days |
+| `/loomie/ENABLE_BANKING_APP_ID`, `/loomie/ENABLE_BANKING_PRIVATE_KEY` | Enable Banking app (restricted mode, account information only): id and the RSA key signing its JWTs |
 
 ## Troubleshooting
 
