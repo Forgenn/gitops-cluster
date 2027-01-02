@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: registry.monederobox.dev/loomie/frontend:eb0b18a
+          image: registry.monederobox.dev/loomie/frontend:797ed7b
           ports:
             - containerPort: 3000
           securityContext:
